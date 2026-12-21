@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Virtual tree - xmaslights simulator</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px;
+         background: var(--panel); border-bottom: 1px solid var(--line); }
+  #bar h1 { flex: none; }
+  #what { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1>Virtual tree</h1>
+  <span id="mode" class="chip">starting</span>
+  <span id="what"></span>
+</div>
+<main id="stage">
+  <canvas id="view" aria-label="Simulated tree"></canvas>
+  <div id="hud"><span id="hud-layout"></span><span id="hud-fps"></span></div>
+</main>
+<script src="/static/tree3d.js"></script>
+<script>
+(function () {
+  'use strict';
+  var view = new TreeView(document.getElementById('view'));
+  var n = 0, frames = 0, last = performance.now();
+  function $(id) { return document.getElementById(id); }
+
+  function loadLayout() {
+    return fetch('/sim/layout').then(function (r) { return r.json(); }).then(function (m) {
+      n = m.n;
+      view.setLayout(new Float32Array(m.xyz));
+      $('hud-layout').textContent = m.n + ' simulated LEDs on ' + m.strands.length + (m.strands.length === 1 ? ' strand' : ' strands') + ' (' + m.name + ')';
+    });
+  }
+
+  function pollLeds() {
+    fetch('/sim/leds').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+      var u8 = new Uint8Array(buf);
+      if (u8.length === 4 + n * 3) { view.setColors(u8.subarray(4)); frames++; }
+      setTimeout(pollLeds, 25);
+    }).catch(function () { setTimeout(pollLeds, 1000); });
+  }
+
+  function pollStatus() {
+    fetch('/sim/status').then(function (r) { return r.json(); }).then(function (s) {
+      var mode = $('mode'), what;
+      if (s.mode === 'realtime') {
+        mode.textContent = 'live stream';
+        mode.className = 'chip ok';
+        what = 'Showing pixels streamed from ' + (s.source || 'a computer') + '.';
+      } else {
+        mode.textContent = 'on its own';
+        mode.className = 'chip';
+        what = 'No computer is sending. Controller is running effect "' + s.fx + '"' +
+               (s.file ? ' from file ' + s.file : '') + (s.preset > 0 ? ' (preset ' + s.preset + ')' : '') +
+               (s.playlist > 0 ? ', playlist ' + s.playlist : '') + '.';
+        if (s.gif_error) { what += ' Problem: ' + s.gif_error + '.'; }
+      }
+      if (!s.on) { what += ' The controller is switched off.'; }
+      $('what').textContent = what + ' Brightness ' + s.bri + '/255.';
+      var now = performance.now();
+      $('hud-fps').textContent = Math.round(frames * 1000 / (now - last)) + ' updates/s';
+      frames = 0; last = now;
+    }).catch(function () {
+      $('mode').textContent = 'simulator stopped'; $('mode').className = 'chip off';
+    });
+  }
+
+  loadLayout().then(function () { pollLeds(); pollStatus(); setInterval(pollStatus, 1000); });
+})();
+</script>
+</body>
+</html>

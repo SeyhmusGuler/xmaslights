@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>xmaslights</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="view" aria-label="3D preview of the lights"></canvas>
+  <div id="hud">
+    <span id="hud-layout"></span>
+    <span id="hud-fps"></span>
+  </div>
+  <div id="banner" hidden></div>
+  <div id="picked" hidden></div>
+</main>
+
+<aside id="panel">
+  <header>
+    <h1 id="title">xmaslights</h1>
+    <span id="conn" class="chip off">connecting</span>
+  </header>
+
+  <section class="card" id="live-box">
+    <button id="live" class="big" type="button" aria-pressed="false">Send to tree</button>
+    <p id="ctrl" class="muted"></p>
+    <label class="row"><span>Brightness</span><output id="bri-out"></output>
+      <input id="bri" type="range" min="0" max="100" step="1"></label>
+    <label class="row"><span>Speed</span><output id="spd-out"></output>
+      <input id="spd" type="range" min="0" max="300" step="5"></label>
+  </section>
+
+  <section class="card">
+    <h2>Patterns</h2>
+    <div id="patterns" class="chips"></div>
+    <p id="pattern-errors" class="error" hidden></p>
+  </section>
+
+  <section class="card" id="params-box">
+    <h2 id="pattern-name"></h2>
+    <p id="pattern-desc" class="muted"></p>
+    <div id="params"></div>
+    <button id="reset" class="link" type="button">Reset to defaults</button>
+  </section>
+
+  <details class="card" id="tool-locate">
+    <summary>Find an LED</summary>
+    <p class="muted">Lights one LED white. Its neighbours on the wire glow red (towards the first LED) and blue (towards the last). Click an LED in the preview to jump to it.</p>
+    <div class="row">
+      <button id="loc-prev" type="button">&minus;</button>
+      <input id="loc-index" type="number" min="0" value="0" inputmode="numeric" aria-label="LED index">
+      <button id="loc-next" type="button">+</button>
+      <button id="loc-done" type="button">Done</button>
+    </div>
+    <input id="loc-slider" type="range" min="0" max="0" step="1" value="0" aria-label="LED index slider">
+  </details>
+
+  <div id="extra"></div>
+
+  <details class="card" id="log-box">
+    <summary>Messages <span id="log-count" class="muted"></span></summary>
+    <div id="log"></div>
+  </details>
+</aside>
+
+<script src="/static/tree3d.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/panels.js"></script>
+</body>
+</html>
